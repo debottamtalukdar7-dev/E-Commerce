@@ -1,4 +1,4 @@
-import express, { json } from "express"
+import express from "express"
 import healthroutes from "./routes/health.routes.js"
 import authroutes from "./routes/auth.routes.js"
 import { errorHandler } from "./middleware/error.middleware.js";

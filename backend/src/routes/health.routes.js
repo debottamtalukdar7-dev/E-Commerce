@@ -1,30 +1,41 @@
 import { Router } from "express";
+import { checkDatabaseConnection as realDatabaseCheck} from "../config/database.js";
 
-const router = Router();
-
-router.get("/", (req, res,next) => {
-    
-    res.status(200).json({
-        success: true,
-        message: "E-Commerce API is running",
-        timestamp: new Date().toISOString(),
-    });
-
-})
-
-router.get("/test-error",(req,res,next)=>
+export function createHealthRouter(checkDatabaseConnection=realDatabaseCheck)
 {
-    const error = new Error("Server not found!");
-    error.statusCode = 500;
-    next(error);
-})
+    const router = Router();
 
-router.get("/test-error-auto",(req,res)=>
-{
-    const error = new Error("Invalid Transaction!");
-    error.statusCode = undefined;
+    router.get("/ready", async (req, res, next) => {
 
-    throw error;
-})
 
-export default router;
+        try {
+            await checkDatabaseConnection();
+            return res.status(200).json(
+                {
+                    success: true,
+                    message: "PostgreSQL is reachable"
+                }
+            )
+        }
+
+        catch(error)
+        {
+            error.statusCode = 503;
+            return next(error);
+        }
+    })
+
+    router.get("/", (req, res) => {
+
+        res.status(200).json({
+            success: true,
+            message: "E-Commerce API is running",
+            timestamp: new Date().toISOString(),
+        });
+
+    })
+
+    return router;
+}
+
+export default createHealthRouter();

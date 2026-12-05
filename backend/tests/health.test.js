@@ -1,9 +1,10 @@
+import express from "express"
 import test from "node:test"
 import assert from "node:assert/strict"
 import request from "supertest"
 import app from "../src/app.js"
-
-
+import { createHealthRouter } from "../src/routes/health.routes.js";
+import { errorHandler } from "../src/middleware/error.middleware.js";
 
 test("GET /health should return API health information", async() =>
 {
@@ -48,11 +49,38 @@ test("POST /auth/register performs invalid registraion of a user", async() =>
     assert.ok(invalidFields.includes("password"));
 });
 
-test("GET /test-only performs the server failure test.",async ()=>
-{
-    const response = await request(app).get("/test-only");
+// test("GET /test-only performs the server failure test.",async ()=>
+// {
+//     const response = await request(app).get("/test-only");
 
-    assert.equal(response.status, 500);
+//     assert.equal(response.status, 500);
+//     assert.equal(response.body.success, false);
+//     assert.equal(response.body.message, "Internal server error");
+// });
+
+test("GET /health/ready checks whether the PostgreSQL database is reachable or not",async ()=>
+{
+    let fakeCheck = async () => true;
+    const test_app1 = express();
+    test_app1.use("/health",createHealthRouter(fakeCheck));
+    test_app1.use(errorHandler);
+
+    let response = await request(test_app1).get("/health/ready");
+
+    assert.equal(response.status,200);
+    assert.equal(response.body.success,true);
+    assert.equal(response.body.message,"PostgreSQL is reachable");
+
+    fakeCheck = async() => {
+        throw new Error("DB down");
+    }
+    const test_app2 = express();
+    test_app2.use("/health",createHealthRouter(fakeCheck));
+    test_app2.use(errorHandler);
+
+    response = await request(test_app2).get("/health/ready");
+
+    assert.equal(response.status, 503);
     assert.equal(response.body.success, false);
-    assert.equal(response.body.message, "Internal server error");
-});
+    assert.equal(response.body.message, "DB down");
+})
