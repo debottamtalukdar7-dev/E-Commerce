@@ -14,6 +14,7 @@ export const validate = (schema) =>
         {
             const error = new Error("Request validation failed!");
             error.statusCode = 400;
+            error.expose = true;
             error.details = result.error.issues.map((issue)=>
             ({
                 
