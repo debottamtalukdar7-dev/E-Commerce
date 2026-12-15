@@ -1,6 +1,7 @@
 import { registerUserSchema } from "../validators/user.validator.js";
 import { Router } from "express";
 import { validate } from "../middleware/validate.middleware.js";
+import z from "zod";
 
 const router = Router();
 

@@ -1,15 +1,22 @@
 import dotenv from "dotenv"
-
+import {envSchema} from "../validators/env.validator.js";
 dotenv.config();
 
-const env = 
-{
-    PORT : process.env.PORT || 3000,
-    DB_HOST : process.env.DB_HOST,
-    DB_PORT : Number(process.env.DB_PORT),
-    DB_NAME : process.env.DB_NAME,
-    DB_PASSWORD : process.env.DB_PASSWORD,
-    DB_USER : process.env.DB_USER
-};
+const result = envSchema.safeParse(process.env);
+
+if (!result.success) {
+    console.error("Invalid environment configuration:");
+
+    console.error(
+        result.error.issues.map(issue => ({
+            field: issue.path.join("."),
+            message: issue.message
+        }))
+    );
+
+    process.exit(1);
+}
+
+const env = result.data;
 
 export default env;
